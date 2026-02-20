@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>러너메이커 | 16주 pygame PBL 포트폴리오</title>
+<meta name="description" content="게임으로 배우는 파이썬 — 5D PBL 방법론 기반 pygame 러너 게임 16주 커리큘럼">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ====== DESIGN TOKENS ====== */
+  :root {
+    --ink: #0D0D0D;
+    --paper: #F5F2EB;
+    --paper-2: #EDE9DF;
+    --blue: #1A56DB;
+    --blue-light: #3B82F6;
+    --green: #059669;
+    --yellow: #D97706;
+    --red: #DC2626;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Black Han Sans', sans-serif;
+    --body: 'Noto Sans KR', sans-serif;
+    --transition: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* ====== RESET ====== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; font-size: 16px; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  a { text-decoration: none; color: inherit; }
+  img { display: block; max-width: 100%; }
+
+  /* ====== NOISE TEXTURE OVERLAY ====== */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.5;
+  }
+
+  /* ====== NAV ====== */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 3rem;
+    border-bottom: 2px solid var(--ink);
+    background: var(--paper);
+    mix-blend-mode: normal;
+  }
+  .nav-logo {
+    font-family: var(--display);
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+  }
+  .nav-logo span { color: var(--blue); }
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .nav-links a {
+    position: relative;
+    padding-bottom: 2px;
+    transition: color 0.2s;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0;
+    width: 0; height: 2px;
+    background: var(--blue);
+    transition: width 0.3s var(--transition);
+  }
+  .nav-links a:hover::after { width: 100%; }
+  .nav-links a:hover { color: var(--blue); }
+
+  /* ====== HERO ====== */
+  #hero {
+    min-height: 100vh;
+    padding: 8rem 3rem 4rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: center;
+    border-bottom: 2px solid var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--ink) 1px, transparent 1px),
+      linear-gradient(90deg, var(--ink) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.04;
+  }
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 32px; height: 2px;
+    background: var(--blue);
+  }
+  .hero-title {
+    font-family: var(--display);
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 2rem;
+  }
+  .hero-title .highlight {
+    color: var(--blue);
+    position: relative;
+    display: inline-block;
+  }
+  .hero-title .highlight::after {
+    content: '';
+    position: absolute;
+    bottom: 4px; left: 0; right: 0;
+    height: 6px;
+    background: var(--yellow);
+    z-index: -1;
+    transform: skewX(-3deg);
+  }
+  .hero-sub {
+    font-size: 1.05rem;
+    color: #444;
+    line-height: 1.8;
+    margin-bottom: 3rem;
+    max-width: 480px;
+  }
+  .hero-ctas {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.9rem 2rem;
+    font-family: var(--body);
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: 2px solid var(--ink);
+    cursor: pointer;
+    transition: all 0.2s var(--transition);
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:hover {
+    background: var(--blue);
+    border-color: var(--blue);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: var(--ink);
+    padding: 0.9rem 2rem;
+    font-family: var(--body);
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: 2px solid var(--ink);
+    cursor: pointer;
+    transition: all 0.2s var(--transition);
+  }
+  .btn-secondary:hover {
+    background: var(--paper-2);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  /* Hero right: game preview mockup */
+  .hero-visual {
+    position: relative;
+  }
+  .game-screen {
+    background: #0a0a14;
+    border: 3px solid var(--ink);
+    border-radius: 0;
+    box-shadow: 8px 8px 0 var(--ink);
+    overflow: hidden;
+    aspect-ratio: 4/3;
+    position: relative;
+    font-family: var(--mono);
+  }
+  .game-topbar {
+    background: #111;
+    border-bottom: 2px solid #333;
+    padding: 0.5rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-g { background: #28c840; }
+  .dot-b { background: #febc2e; }
+  .game-title-bar {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: #666;
+  }
+  .game-canvas {
+    width: 100%; height: calc(100% - 36px);
+    position: relative;
+    background: linear-gradient(180deg, #87CEEB 0%, #87CEEB 68%, #654321 68%);
+  }
+  /* Animated runner game elements */
+  .runner-ground {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 30%;
+    background: #654321;
+    border-top: 2px solid #4a3118;
+  }
+  .runner-sky { position: absolute; inset: 0; background: #87CEEB; height: 70%; }
+  .runner-cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.8);
+    border-radius: 20px;
+    animation: cloudMove 8s linear infinite;
+  }
+  .runner-cloud.c1 { width: 60px; height: 20px; top: 12%; left: 80%; animation-duration: 9s; }
+  .runner-cloud.c2 { width: 40px; height: 14px; top: 22%; left: 60%; animation-duration: 12s; animation-delay: -3s; }
+  @keyframes cloudMove { from { left: 110%; } to { left: -20%; } }
+
+  .runner-char {
+    position: absolute;
+    bottom: 30%;
+    left: 12%;
+    width: 36px; height: 36px;
+    background: var(--red);
+    border: 2px solid var(--ink);
+    animation: runBob 0.4s ease-in-out infinite alternate;
+  }
+  .runner-char::before, .runner-char::after {
+    content: '';
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    width: 8px; height: 8px;
+    top: 8px;
+  }
+  .runner-char::before { left: 5px; }
+  .runner-char::after { right: 5px; }
+  @keyframes runBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+
+  .runner-obstacle {
+    position: absolute;
+    bottom: 30%;
+    background: var(--green);
+    border: 2px solid var(--ink);
+    width: 20px; height: 40px;
+    animation: obstacleMove 2.5s linear infinite;
+  }
+  .runner-obstacle.o1 { right: 10%; animation-delay: 0s; }
+  .runner-obstacle.o2 { right: 50%; animation-delay: -1.5s; }
+  @keyframes obstacleMove { from { right: -10%; } to { right: 110%; } }
+
+  .runner-score {
+    position: absolute;
+    top: 8%; right: 5%;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .stat-card {
+    background: var(--paper-2);
+    border: 2px solid var(--ink);
+    padding: 1rem;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: var(--display);
+    font-size: 2.2rem;
+    color: var(--blue);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: #555;
+    margin-top: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  /* ====== SECTION COMMONS ====== */
+  section { padding: 6rem 3rem; border-bottom: 2px solid var(--ink); }
+  .section-tag {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-tag::before { content: '//'; opacity: 0.5; }
+  .section-title {
+    font-family: var(--display);
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+  .section-desc {
+    font-size: 1rem;
+    color: #555;
+    max-width: 600px;
+    line-height: 1.8;
+  }
+
+  /* ====== ABOUT ====== */
+  #about {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5rem;
+    align-items: start;
+  }
+  .about-right { padding-top: 1rem; }
+  .team-cards { display: grid; gap: 1.5rem; margin-top: 2.5rem; }
+  .team-card {
+    border: 2px solid var(--ink);
+    padding: 1.5rem;
+    background: white;
+    transition: transform 0.2s var(--transition), box-shadow 0.2s var(--transition);
+  }
+  .team-card:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .team-avatar {
+    width: 56px; height: 56px;
+    border: 2px solid var(--ink);
+    background: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--display);
+    font-size: 1.4rem;
+    color: white;
+    margin-bottom: 1rem;
+  }
+  .team-name { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.25rem; }
+  .team-role {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+  }
+  .team-desc { font-size: 0.88rem; color: #555; line-height: 1.7; }
+
+  .skills-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 2rem; }
+  .skill-tag {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 0.35rem 0.75rem;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    transition: all 0.15s;
+    cursor: default;
+  }
+  .skill-tag:hover { background: var(--ink); color: var(--paper); }
+  .skill-tag.blue { border-color: var(--blue); color: var(--blue); }
+  .skill-tag.blue:hover { background: var(--blue); color: white; }
+  .skill-tag.green { border-color: var(--green); color: var(--green); }
+  .skill-tag.green:hover { background: var(--green); color: white; }
+
+  /* ====== 5D PBL ====== */
+  #project { background: var(--ink); color: var(--paper); }
+  #project .section-tag { color: var(--yellow); }
+  #project .section-tag::before { color: #666; }
+  #project .section-desc { color: #aaa; }
+  .pbl-steps {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    margin-top: 4rem;
+    border: 2px solid #333;
+  }
+  .pbl-step {
+    padding: 2rem 1.5rem;
+    border-right: 1px solid #333;
+    position: relative;
+    transition: background 0.2s;
+    cursor: default;
+  }
+  .pbl-step:last-child { border-right: none; }
+  .pbl-step:hover { background: #1a1a1a; }
+  .pbl-step-num {
+    font-family: var(--display);
+    font-size: 3.5rem;
+    color: #222;
+    line-height: 1;
+    position: absolute;
+    top: 1rem; right: 1rem;
+  }
+  .pbl-step-d {
+    font-family: var(--display);
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  .pbl-step-d span { color: var(--yellow); }
+  .pbl-step-name {
+    font-size: 0.78rem;
+    color: #aaa;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.2rem;
+    font-family: var(--mono);
+  }
+  .pbl-step-desc { font-size: 0.85rem; color: #ccc; line-height: 1.7; }
+  .pbl-step-week {
+    display: inline-block;
+    margin-top: 1.2rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--yellow);
+    border: 1px solid var(--yellow);
+    padding: 0.2rem 0.5rem;
+  }
+
+  /* ====== CURRICULUM VIEWER ====== */
+  #curriculum .curriculum-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    margin-top: 3rem;
+    border: 2px solid var(--ink);
+    background: var(--ink);
+  }
+  .curriculum-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .accordion-item {
+    background: var(--paper);
+    padding: 0;
+    transition: background 0.15s;
+  }
+  .accordion-trigger {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 1.25rem 1.5rem;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--body);
+  }
+  .accordion-trigger:hover { background: var(--paper-2); }
+  .accordion-left { display: flex; align-items: center; gap: 1rem; }
+  .acc-num {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.2rem 0.5rem;
+    min-width: 40px;
+    text-align: center;
+  }
+  .acc-phase {
+    font-size: 0.65rem;
+    font-family: var(--mono);
+    padding: 0.15rem 0.5rem;
+    border: 1.5px solid currentColor;
+    border-radius: 0;
+  }
+  .acc-phase.discover { color: var(--blue); border-color: var(--blue); }
+  .acc-phase.define { color: var(--green); border-color: var(--green); }
+  .acc-phase.design { color: var(--yellow); border-color: var(--yellow); }
+  .acc-phase.develop { color: var(--red); border-color: var(--red); }
+  .acc-phase.deliver { color: #7c3aed; border-color: #7c3aed; }
+  .acc-phase.indie { color: #555; border-color: #555; }
+  .acc-title { font-weight: 700; font-size: 0.9rem; }
+  .acc-arrow {
+    font-size: 0.8rem;
+    transition: transform 0.3s var(--transition);
+    flex-shrink: 0;
+  }
+  .accordion-item.open .acc-arrow { transform: rotate(180deg); }
+  .accordion-body {
+    display: none;
+    padding: 0 1.5rem 1.5rem;
+    border-top: 1px solid var(--paper-2);
+  }
+  .accordion-item.open .accordion-body { display: block; }
+  .acc-detail { font-size: 0.83rem; color: #444; line-height: 1.7; margin-top: 0.75rem; }
+  .acc-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--blue);
+    background: #EBF5FF;
+    padding: 0.25rem 0.6rem;
+    margin-top: 0.75rem;
+  }
+  .acc-ac {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    background: var(--paper-2);
+    border-left: 3px solid var(--green);
+  }
+  .acc-ac-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.4rem;
+  }
+  .acc-ac p { font-size: 0.8rem; color: #444; }
+
+  /* ====== RESOURCES / GALLERY ====== */
+  #resources {
+    background: var(--paper-2);
+  }
+  .resources-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+  .resource-card {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 2rem;
+    transition: all 0.2s var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+  .resource-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--blue);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s var(--transition);
+  }
+  .resource-card:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .resource-card:hover::before { transform: scaleX(1); }
+  .resource-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .resource-type {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--blue);
+    margin-bottom: 0.5rem;
+  }
+  .resource-name { font-weight: 700; font-size: 1rem; margin-bottom: 0.6rem; }
+  .resource-desc { font-size: 0.82rem; color: #555; line-height: 1.6; margin-bottom: 1.5rem; }
+  .resource-link {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--ink);
+    text-decoration: underline;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  /* ====== KPI SECTION ====== */
+  #metrics {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 5rem;
+    align-items: start;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--ink);
+    border: 2px solid var(--ink);
+    margin-top: 2.5rem;
+  }
+  .kpi-cell {
+    background: var(--paper);
+    padding: 1.5rem;
+    text-align: center;
+  }
+  .kpi-num {
+    font-family: var(--display);
+    font-size: 2.8rem;
+    line-height: 1;
+    color: var(--blue);
+  }
+  .kpi-label { font-size: 0.8rem; color: #555; margin-top: 0.4rem; }
+  .kpi-bar-container { margin-top: 2rem; }
+  .kpi-bar-item { margin-bottom: 1.5rem; }
+  .kpi-bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+  .kpi-bar-track {
+    height: 8px;
+    background: var(--paper-2);
+    border: 1.5px solid #ccc;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-bar-fill {
+    height: 100%;
+    background: var(--blue);
+    width: 0;
+    transition: width 1.5s var(--transition);
+    position: absolute;
+    left: 0;
+  }
+  .kpi-bar-fill.green { background: var(--green); }
+  .kpi-bar-fill.yellow { background: var(--yellow); }
+
+  .testimonials { margin-top: 3rem; }
+  .testimonial {
+    border-left: 3px solid var(--blue);
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1.2rem;
+    background: white;
+    font-style: italic;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: #333;
+    transition: all 0.2s;
+  }
+  .testimonial:hover { border-left-color: var(--yellow); background: #fffdf5; }
+  .testimonial-author {
+    font-style: normal;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: #888;
+    margin-top: 0.5rem;
+  }
+
+  /* ====== CONTACT / FOOTER ====== */
+  #contact {
+    background: var(--ink);
+    color: var(--paper);
+    text-align: center;
+  }
+  #contact .section-title { color: white; }
+  #contact .section-desc { color: #aaa; margin: 0 auto 3rem; }
+  .contact-cta-group {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 4rem;
+  }
+  .btn-white {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: white;
+    color: var(--ink);
+    padding: 0.9rem 2rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: 2px solid white;
+    cursor: pointer;
+    transition: all 0.2s var(--transition);
+  }
+  .btn-white:hover {
+    background: var(--yellow);
+    border-color: var(--yellow);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #555;
+  }
+  .btn-outline-white {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: white;
+    padding: 0.9rem 2rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border: 2px solid #555;
+    cursor: pointer;
+    transition: all 0.2s var(--transition);
+  }
+  .btn-outline-white:hover {
+    border-color: white;
+    background: rgba(255,255,255,0.05);
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #333;
+  }
+  .contact-form {
+    max-width: 560px;
+    margin: 0 auto 3rem;
+    text-align: left;
+  }
+  .form-row { margin-bottom: 1rem; }
+  .form-row label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 0.4rem;
+  }
+  .form-row input, .form-row textarea {
+    width: 100%;
+    background: #111;
+    border: 1.5px solid #333;
+    color: white;
+    padding: 0.8rem 1rem;
+    font-family: var(--body);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+  }
+  .form-row input:focus, .form-row textarea:focus { border-color: var(--blue); }
+  .form-submit {
+    width: 100%;
+    background: var(--blue);
+    color: white;
+    border: 2px solid var(--blue);
+    padding: 0.9rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--body);
+    letter-spacing: 0.05em;
+    margin-top: 0.5rem;
+  }
+  .form-submit:hover {
+    background: #1344b0;
+    border-color: #1344b0;
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 #000;
+  }
+
+  footer {
+    background: #050505;
+    color: #555;
+    padding: 2rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .footer-logo { color: var(--paper); font-family: var(--display); font-size: 1.2rem; }
+  .footer-links { display: flex; gap: 2rem; }
+  .footer-links a:hover { color: var(--blue); }
+
+  /* ====== ANIMATIONS ====== */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s var(--transition), transform 0.7s var(--transition);
+  }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+  .fade-up:nth-child(2) { transition-delay: 0.1s; }
+  .fade-up:nth-child(3) { transition-delay: 0.2s; }
+  .fade-up:nth-child(4) { transition-delay: 0.3s; }
+
+  /* ====== RESPONSIVE ====== */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { gap: 1rem; font-size: 0.75rem; }
+    #hero { grid-template-columns: 1fr; padding: 7rem 1.5rem 3rem; }
+    .hero-visual { display: none; }
+    #about { grid-template-columns: 1fr; gap: 2rem; }
+    .pbl-steps { grid-template-columns: 1fr 1fr; }
+    .pbl-step:nth-child(5) { border-right: none; }
+    .curriculum-grid { grid-template-columns: 1fr !important; }
+    .resources-grid { grid-template-columns: 1fr 1fr; }
+    #metrics { grid-template-columns: 1fr; gap: 2rem; }
+    section { padding: 4rem 1.5rem; }
+  }
+  @media (max-width: 600px) {
+    .pbl-steps { grid-template-columns: 1fr; }
+    .resources-grid { grid-template-columns: 1fr; }
+    .hero-stats { grid-template-columns: 1fr 1fr; }
+    footer { flex-direction: column; text-align: center; }
+  }
+
+  /* ====== CODE BLOCK HERO DECO ====== */
+  .code-snippet {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    color: rgba(0,0,0,0.06);
+    line-height: 1.6;
+    pointer-events: none;
+    white-space: pre;
+    top: 20%;
+    right: 5%;
+    user-select: none;
+  }
+
+  /* Divider line */
+  .divider { height: 2px; background: var(--ink); margin: 0; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">러너<span>메이커</span></div>
+  <ul class="nav-links">
+    <li><a href="#about">강사소개</a></li>
+    <li><a href="#project">PBL방법론</a></li>
+    <li><a href="#curriculum">커리큘럼</a></li>
+    <li><a href="#resources">제작물</a></li>
+    <li><a href="#metrics">성과</a></li>
+    <li><a href="#contact">협업문의</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="code-snippet">import pygame
+import sys, random
+
+GRAVITY = 0.8
+JUMP = -15
+
+game_loop():
+  while running:
+    for event in
+      pygame.event.get():
+      # TODO: 입력처리
+    update_player()
+    spawn_obstacle()
+    check_collision()
+    pygame.display.flip()
+    clock.tick(60)</div>
+
+  <div class="hero-left">
+    <div class="hero-eyebrow">16주 파이썬 PBL 커리큘럼</div>
+    <h1 class="hero-title">
+      게임으로 배우는<br>
+      <span class="highlight">파이썬</span>
+    </h1>
+    <p class="hero-sub">
+      pygame 러너 게임 제작을 통해<br>
+      컴퓨팅 사고력(CT)과 디버깅 루틴을<br>
+      체계적으로 배웁니다. <strong>5D PBL 방법론</strong> 적용.
+    </p>
+    <div class="hero-ctas">
+      <a href="#curriculum" class="btn-primary">📋 커리큘럼 보기</a>
+      <a href="#resources" class="btn-secondary">⬇ 제작물 다운로드</a>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="game-screen">
+      <div class="game-topbar">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-g"></div>
+        <div class="dot dot-b"></div>
+        <div class="game-title-bar">토끼의 당근 모험 🐰🥕</div>
+      </div>
+      <div class="game-canvas">
+        <div class="runner-sky"></div>
+        <div class="runner-cloud c1"></div>
+        <div class="runner-cloud c2"></div>
+        <div class="runner-char"></div>
+        <div class="runner-obstacle o1"></div>
+        <div class="runner-obstacle o2"></div>
+        <div class="runner-ground"></div>
+        <div class="runner-score">거리: 347m 🥕 당근: 5개</div>
+      </div>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-card fade-up">
+        <div class="stat-num">16</div>
+        <div class="stat-label">총 차시 (100분)</div>
+      </div>
+      <div class="stat-card fade-up">
+        <div class="stat-num">90%</div>
+        <div class="stat-label">목표 완수율</div>
+      </div>
+      <div class="stat-card fade-up">
+        <div class="stat-num">89+</div>
+        <div class="stat-label">TODO 학습 과제</div>
+      </div>
+      <div class="stat-card fade-up">
+        <div class="stat-num">5D</div>
+        <div class="stat-label">PBL 방법론</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-left">
+    <div class="section-tag">강사 소개</div>
+    <h2 class="section-title">러너메이커 팀</h2>
+    <p class="section-desc">
+      파이썬 게임 교육을 통해 학생들의 컴퓨팅 사고력을 키우는 전문 교육 팀입니다. 단순한 코딩 강의를 넘어, 문제를 발견하고 해결하는 과정 자체를 배우는 경험을 설계합니다.
+    </p>
+
+    <div class="skills-grid">
+      <span class="skill-tag blue">5D PBL</span>
+      <span class="skill-tag blue">Python / Pygame</span>
+      <span class="skill-tag blue">커리큘럼 설계</span>
+      <span class="skill-tag green">컴퓨팅 사고력(CT)</span>
+      <span class="skill-tag green">스캐폴딩 교수법</span>
+      <span class="skill-tag green">게임 기반 학습</span>
+      <span class="skill-tag">교재 집필</span>
+      <span class="skill-tag">플레이테스트</span>
+      <span class="skill-tag">KPT 회고</span>
+    </div>
+  </div>
+
+  <div class="about-right">
+    <div class="team-cards">
+      <div class="team-card fade-up">
+        <div class="team-avatar">수</div>
+        <div class="team-name">오수진</div>
+        <div class="team-role">Lead Curriculum Designer</div>
+        <div class="team-desc">5D PBL 방법론 설계 및 TODO 스캐폴딩 체계 구축. 디지털 새싹 캠프 파이썬 과정 기획 및 운영. 초·중등 SW 교재 집필.</div>
+      </div>
+      <div class="team-card fade-up">
+        <div class="team-avatar">주</div>
+        <div class="team-name">이주원</div>
+        <div class="team-role">Python & Pygame Developer</div>
+        <div class="team-desc">러너 게임 코드 아키텍처 및 배포파일 7종 개발. OOO 교육청 SW 캠프 메인 강사. 게임 기반 학습 콘텐츠 전문.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5D PBL PROJECT -->
+<section id="project">
+  <div class="section-tag">프로젝트 방법론</div>
+  <h2 class="section-title" style="color:white;">5D PBL 프레임워크</h2>
+  <p class="section-desc">
+    단순 따라 치기가 아닌, 발견 → 정의 → 설계 → 개발 → 전달의 5단계로 학생이 주도하는 게임 제작 여정.
+  </p>
+
+  <div class="pbl-steps">
+    <div class="pbl-step fade-up">
+      <div class="pbl-step-num">01</div>
+      <div class="pbl-step-d">D<span>iscover</span></div>
+      <div class="pbl-step-name">발견</div>
+      <div class="pbl-step-desc">코딩에 대한 막연한 두려움을 발견하고, '나만의 게임 만들기'라는 목표를 설정합니다.</div>
+      <div class="pbl-step-week">5차시</div>
+    </div>
+    <div class="pbl-step fade-up">
+      <div class="pbl-step-num">02</div>
+      <div class="pbl-step-d">D<span>efine</span></div>
+      <div class="pbl-step-name">정의</div>
+      <div class="pbl-step-desc">타겟 페르소나를 분석하고 게임의 핵심 규칙과 MVP(최소 기능 제품)를 정의합니다.</div>
+      <div class="pbl-step-week">6차시</div>
+    </div>
+    <div class="pbl-step fade-up">
+      <div class="pbl-step-num">03</div>
+      <div class="pbl-step-d">D<span>esign</span></div>
+      <div class="pbl-step-name">설계</div>
+      <div class="pbl-step-desc">16주 커리큘럼 구조를 잡고 게임의 상태 전이도와 객체 설계를 진행합니다.</div>
+      <div class="pbl-step-week">7차시</div>
+    </div>
+    <div class="pbl-step fade-up">
+      <div class="pbl-step-num">04</div>
+      <div class="pbl-step-d">D<span>evelop</span></div>
+      <div class="pbl-step-name">개발</div>
+      <div class="pbl-step-desc">TODO 빈칸 채우기 스캐폴딩으로 단계적 코딩을 수행합니다. 디버깅 루틴 체화.</div>
+      <div class="pbl-step-week">8~10차시</div>
+    </div>
+    <div class="pbl-step fade-up">
+      <div class="pbl-step-num">05</div>
+      <div class="pbl-step-d">D<span>eliver</span></div>
+      <div class="pbl-step-name">전달</div>
+      <div class="pbl-step-desc">동료 피드백, 플레이테스트, KPT 회고를 통해 개발자 관점을 내재화합니다.</div>
+      <div class="pbl-step-week">11차시</div>
+    </div>
+  </div>
+</section>
+
+<!-- CURRICULUM VIEWER -->
+<section id="curriculum">
+  <div class="curriculum-header">
+    <div>
+      <div class="section-tag">16차시 커리큘럼</div>
+      <h2 class="section-title">차시별 학습 계획</h2>
+    </div>
+    <p class="section-desc" style="max-width:360px; margin:0;">클릭하여 각 차시의 학습 목표, 배포파일, 완료 조건을 확인하세요.</p>
+  </div>
+
+  <div class="curriculum-grid">
+
+    <!-- 1차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">01</span>
+          <span class="acc-title">오리엔테이션 &amp; 아이스브레이킹</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">개발 환경 세팅, 16차시 커리큘럼 소개, 자기소개 및 개인 목표 카드 작성</div>
+        <div class="acc-file">📄 배포파일: 없음</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>환경 세팅 완료 · print() 테스트 성공</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-4차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">02~04</span>
+          <span class="acc-title">파이썬 기초 문법 부트캠프</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">변수·조건문·반복문 집중 학습. 기초 입출력 및 함수 개념 정리. 게임 개발 준비 과정.</div>
+        <div class="acc-file">📄 기초 실습 워크시트</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>if/while/for/def 구문 작성 가능</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">05</span>
+          <span class="acc-phase discover">Discover</span>
+          <span class="acc-title">pygame 맛보기 &amp; 게임 루프</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">러너 게임 시연, pygame 기본 구조 탐색, 게임 루프 완성 (TODO 6개)</div>
+        <div class="acc-file">🐍 runner_00_boot.py (TODO × 6)</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>창 실행 · ESC 종료 · FPS 제한 · 게임 루프 이해</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">06</span>
+          <span class="acc-phase define">Define</span>
+          <span class="acc-title">MVP 정의 + 상태 관리</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">MVP 토론, 게임 상태 설계 (START/PLAY/GAMEOVER), 딕셔너리로 데이터 그룹화</div>
+        <div class="acc-file">🐍 runner_01_state.py (TODO × 15)</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>SPACE로 게임 시작 · GAMEOVER 재시작 · 변수/리스트 활용</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">07</span>
+          <span class="acc-phase design">Design</span>
+          <span class="acc-title">플레이어 이동 &amp; 점프 물리</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">중력/점프 물리 시뮬레이션 구현, 공중 점프 방지 로직, GRAVITY·JUMP_STRENGTH 파라미터 튜닝</div>
+        <div class="acc-file">🐍 runner_02_player.py (TODO × 14)</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>공중 점프 방지 · 중력/점프 값 조절 체감</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">08</span>
+          <span class="acc-phase develop">Develop</span>
+          <span class="acc-title">Sprint 1 — 장애물 시스템</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">장애물 리스트 관리, 타이머 기반 스폰, 메모리 누수 방지를 위한 화면 밖 삭제</div>
+        <div class="acc-file">🐍 runner_03_obstacle.py (TODO × 18)</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>메모리 누수 없음 · 스폰 간격/속도 조절 가능</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">09</span>
+          <span class="acc-phase develop">Develop</span>
+          <span class="acc-title">Sprint 2 — 충돌 판정 &amp; 게임오버</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">Rect 기반 충돌 감지, 게임오버 상태 전환, 디버그 모드로 히트박스 시각화</div>
+        <div class="acc-file">🐍 runner_04_collision.py (TODO × 15)</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>충돌 판정 납득 · GAMEOVER 입력 처리 · 디버그 모드 작동</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">10</span>
+          <span class="acc-phase develop">Develop</span>
+          <span class="acc-title">Sprint 3 — 점수 &amp; 동적 난이도</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">시간 기반 점수 계산, f-string UI 출력, 속도 증가·스폰 간격 감소 동적 난이도</div>
+        <div class="acc-file">🐍 runner_05_complete.py (TODO × 21)</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>점수 표시 · 난이도 체감 · f-string 활용</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">11</span>
+          <span class="acc-phase deliver">Deliver</span>
+          <span class="acc-title">발표 + 플레이테스트 + KPT 회고</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">팀 데모 발표, 상호 플레이테스트, 체크리스트 기반 피드백, KPT 회고 작성</div>
+        <div class="acc-file">📋 PLAYTEST_CHECKLIST.md · KPT_TEMPLATE.md</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>30초 내 조작법 이해 가능 · 개선 과제 도출</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12-15차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">12~15</span>
+          <span class="acc-phase indie">개인 프로젝트</span>
+          <span class="acc-title">나만의 러너 게임 제작</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">기획 → 구조 개선 → UX 강화 → 발표 준비. 이미지 교체, 당근 시스템 등 개인 확장 기능 구현.</div>
+        <div class="acc-file">🎮 개인 프로젝트 (자유)</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>확장 기능 구현 · 플레이테스트 반영 · 발표 준비 완료</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 16차시 -->
+    <div class="accordion-item">
+      <button class="accordion-trigger" onclick="toggleAcc(this)">
+        <div class="accordion-left">
+          <span class="acc-num">16</span>
+          <span class="acc-title">🏆 최종 발표회 &amp; 성장 회고</span>
+        </div>
+        <span class="acc-arrow">▼</span>
+      </button>
+      <div class="accordion-body">
+        <div class="acc-detail">최종 발표 (60분), 상호 피드백 (20분), KPT 회고 (15분). 포트폴리오 활용 안내.</div>
+        <div class="acc-file">🎓 최종 빌드 + 발표 자료</div>
+        <div class="acc-ac">
+          <div class="acc-ac-label">✅ 완료 조건 (AC)</div>
+          <p>발표 완료 · 피드백 수집 · KPT 작성 · 포트폴리오 완성</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.curriculum-grid -->
+</section>
+
+<!-- RESOURCES GALLERY -->
+<section id="resources">
+  <div class="section-tag">제작물 갤러리</div>
+  <h2 class="section-title">핵심 산출물 6종</h2>
+  <p class="section-desc">실제 수업에서 사용된 문서와 코드 파일을 직접 확인하고 다운로드할 수 있습니다.</p>
+
+  <div class="resources-grid">
+
+    <div class="resource-card fade-up">
+      <div class="resource-icon">📄</div>
+      <div class="resource-type">PDF Document</div>
+      <div class="resource-name">PBL PRD 문서</div>
+      <div class="resource-desc">전체 프로젝트 기획 의도, 타겟 페르소나, 디자인 시스템, 기술 스택 등 상세 스펙 정의서.</div>
+      <span class="resource-link">📥 PDF 다운로드 →</span>
+    </div>
+
+    <div class="resource-card fade-up">
+      <div class="resource-icon">📋</div>
+      <div class="resource-type">Word Document</div>
+      <div class="resource-name">교사용 수업계획서</div>
+      <div class="resource-desc">16차시 차시별 학습 목표, 수업 흐름, 완료 조건, 교사 팁이 담긴 종합 가이드.</div>
+      <span class="resource-link">📥 DOCX 다운로드 →</span>
+    </div>
+
+    <div class="resource-card fade-up">
+      <div class="resource-icon">🐍</div>
+      <div class="resource-type">Python Source Code</div>
+      <div class="resource-name">파이썬 배포 파일 7종</div>
+      <div class="resource-desc">runner_00_boot.py부터 runner_game_final_complete.py까지 단계별 TODO 스캐폴딩 파일.</div>
+      <span class="resource-link">🔗 GitHub 보기 →</span>
+    </div>
+
+    <div class="resource-card fade-up">
+      <div class="resource-icon">☑️</div>
+      <div class="resource-type">Markdown</div>
+      <div class="resource-name">플레이테스트 체크리스트</div>
+      <div class="resource-desc">상호 평가 및 테스팅을 위한 항목별 체크리스트. 조작 이해도, 난이도, UX 피드백 포함.</div>
+      <span class="resource-link">📥 MD 다운로드 →</span>
+    </div>
+
+    <div class="resource-card fade-up">
+      <div class="resource-icon">🔄</div>
+      <div class="resource-type">Markdown Template</div>
+      <div class="resource-name">KPT 회고 템플릿</div>
+      <div class="resource-desc">Keep / Problem / Try 구조로 프로젝트 성찰을 이끄는 회고 양식. 11차시 및 16차시 활용.</div>
+      <span class="resource-link">📥 MD 다운로드 →</span>
+    </div>
+
+    <div class="resource-card fade-up">
+      <div class="resource-icon">📝</div>
+      <div class="resource-type">Student Worksheet</div>
+      <div class="resource-name">학생 활동지 (Worksheets)</div>
+      <div class="resource-desc">마케팅 전략, 개발 계획, 팀 협업 개념을 다루는 수업 중 직접 작성 기획·설계 활동지 예시.</div>
+      <span class="resource-link">📥 PDF 다운로드 →</span>
+    </div>
+
+  </div>
+</section>
+
+<!-- METRICS / KPI -->
+<section id="metrics">
+  <div class="metrics-left">
+    <div class="section-tag">학습 성과 지표</div>
+    <h2 class="section-title">데이터로 보는<br>교육 효과</h2>
+    <p class="section-desc">정량적 KPI와 학생들의 진솔한 피드백으로 커리큘럼의 효과를 검증합니다.</p>
+
+    <div class="kpi-grid">
+      <div class="kpi-cell">
+        <div class="kpi-num">90%+</div>
+        <div class="kpi-label">최종 완수율 목표</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-num">80%+</div>
+        <div class="kpi-label">AC 달성률 목표</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-num">4.5</div>
+        <div class="kpi-label">학습 만족도 / 5.0</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-num">30초</div>
+        <div class="kpi-label">조작 이해도 기준</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics-right">
+    <div class="kpi-bar-container">
+      <div class="section-tag" style="margin-bottom:1.5rem;">정량 지표</div>
+
+      <div class="kpi-bar-item">
+        <div class="kpi-bar-header">
+          <span>최종 완수율</span>
+          <span style="color:var(--blue)">90%</span>
+        </div>
+        <div class="kpi-bar-track">
+          <div class="kpi-bar-fill" data-width="90"></div>
+        </div>
+      </div>
+
+      <div class="kpi-bar-item">
+        <div class="kpi-bar-header">
+          <span>AC 달성률</span>
+          <span style="color:var(--green)">80%</span>
+        </div>
+        <div class="kpi-bar-track">
+          <div class="kpi-bar-fill green" data-width="80"></div>
+        </div>
+      </div>
+
+      <div class="kpi-bar-item">
+        <div class="kpi-bar-header">
+          <span>학습 만족도</span>
+          <span style="color:var(--yellow)">90%</span>
+        </div>
+        <div class="kpi-bar-track">
+          <div class="kpi-bar-fill yellow" data-width="90"></div>
+        </div>
+      </div>
+
+      <div class="kpi-bar-item">
+        <div class="kpi-bar-header">
+          <span>조작 이해도 (30초 내)</span>
+          <span>80%</span>
+        </div>
+        <div class="kpi-bar-track">
+          <div class="kpi-bar-fill" data-width="80"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="testimonials">
+      <div class="section-tag" style="margin-bottom:1.2rem;">학생 피드백 (KPT 회고)</div>
+      <div class="testimonial">
+        "막막했던 코딩이 실제로 게임으로 보여서 정말 즐거웠어요. 내가 만든 장애물을 친구가 피하는 걸 보니 뿌듯했습니다."
+        <div class="testimonial-author">— 중학교 2학년 학생, 11차시 KPT</div>
+      </div>
+      <div class="testimonial">
+        "TODO 빈칸 채우기가 처음엔 어려웠는데, 완성될 때마다 성취감이 커서 포기하지 않고 끝까지 할 수 있었어요."
+        <div class="testimonial-author">— 중학교 3학년 학생, 16차시 KPT</div>
+      </div>
+      <div class="testimonial">
+        "친구들과 서로의 게임을 플레이테스트하는 시간이 제일 유익했어요. 피드백 주고받으면서 진짜 개발자가 된 것 같았습니다."
+        <div class="testimonial-author">— 고등학교 1학년 학생, 최종 회고</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-tag" style="justify-content:center;">협업 문의</div>
+  <h2 class="section-title">함께 만들어갈<br>다음 프로젝트</h2>
+  <p class="section-desc">학교 방과후 수업, 학원 커리큘럼, 교육 기업 콘텐츠 협업 문의를 환영합니다.</p>
+
+  <div class="contact-form">
+    <div class="form-row">
+      <label>이름 / 기관명</label>
+      <input type="text" placeholder="홍길동 / OO 중학교">
+    </div>
+    <div class="form-row">
+      <label>이메일</label>
+      <input type="email" placeholder="contact@example.com">
+    </div>
+    <div class="form-row">
+      <label>문의 내용</label>
+      <textarea rows="4" placeholder="강의 의뢰, 커리큘럼 도입 문의, 교재 관련 협업 등 자유롭게 작성해 주세요."></textarea>
+    </div>
+    <button class="form-submit">문의 보내기 →</button>
+  </div>
+
+  <div class="contact-cta-group">
+    <a href="mailto:runnermaker@example.com" class="btn-white">✉ 이메일로 연락</a>
+    <a href="https://github.com" target="_blank" class="btn-outline-white">🔗 GitHub 보기</a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">러너메이커</div>
+  <div style="font-size:0.7rem; color:#444;">
+    오수진 · 이주원 | 16주 pygame PBL 커리큘럼
+  </div>
+  <div class="footer-links">
+    <a href="#hero">Top</a>
+    <a href="#curriculum">커리큘럼</a>
+    <a href="#resources">제작물</a>
+    <a href="#contact">문의</a>
+  </div>
+</footer>
+
+<script>
+// ====== ACCORDION ======
+function toggleAcc(btn) {
+  const item = btn.closest('.accordion-item');
+  const isOpen = item.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.accordion-item').forEach(i => i.classList.remove('open'));
+  if (!isOpen) item.classList.add('open');
+}
+
+// ====== INTERSECTION OBSERVER — fade-up ======
+const faders = document.querySelectorAll('.fade-up');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.15 });
+faders.forEach(el => observer.observe(el));
+
+// ====== KPI BAR ANIMATION ======
+const bars = document.querySelectorAll('.kpi-bar-fill');
+const barObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const w = e.target.dataset.width;
+      e.target.style.width = w + '%';
+      barObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.3 });
+bars.forEach(b => barObserver.observe(b));
+
+// ====== NAV active state ======
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 120) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.style.color = a.getAttribute('href') === '#' + current ? 'var(--blue)' : '';
+  });
+});
+
+// ====== Form submit ======
+document.querySelector('.form-submit').addEventListener('click', function(e) {
+  e.preventDefault();
+  this.textContent = '✅ 문의가 전송되었습니다!';
+  this.style.background = 'var(--green)';
+  this.style.borderColor = 'var(--green)';
+  setTimeout(() => {
+    this.textContent = '문의 보내기 →';
+    this.style.background = '';
+    this.style.borderColor = '';
+  }, 3000);
+});
+</script>
+
+</body>
+</html>
